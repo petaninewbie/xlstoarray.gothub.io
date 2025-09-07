@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Konversi Excel ke Array Nama</title>
+</head>
+<body>
+    <h2>Unggah File Excel dan Klik Konversikan</h2>
+    <input type="file" id="input-excel" accept=".xlsx" />
+    <button id="convert-btn" disabled>Konversikan</button>
+    <pre id="output" style="background:#f0f0f0; padding:10px; margin-top:20px; white-space: pre-wrap;"></pre>
+
+    <!-- Load SheetJS library -->
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+    <script>
+        let workbookData = null;
+
+        const inputExcel = document.getElementById('input-excel');
+        const convertBtn = document.getElementById('convert-btn');
+        const output = document.getElementById('output');
+
+        // Saat file dipilih, baca dan simpan workbook
+        inputExcel.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            output.textContent = '';
+            if (!file) {
+                convertBtn.disabled = true;
+                workbookData = null;
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const data = new Uint8Array(event.target.result);
+                try {
+                    workbookData = XLSX.read(data, {type: 'array'});
+                    convertBtn.disabled = false;
+                } catch (err) {
+                    output.textContent = 'Error membaca file Excel: ' + err.message;
+                    convertBtn.disabled = true;
+                    workbookData = null;
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        });
+
+        // Saat tombol konversi diklik, proses dan tampilkan hasil
+        convertBtn.addEventListener('click', function() {
+            if (!workbookData) {
+                output.textContent = 'Tidak ada file Excel yang valid.';
+                return;
+            }
+
+            const firstSheetName = workbookData.SheetNames[0];
+            const worksheet = workbookData.Sheets[firstSheetName];
+            const jsonData = XLSX.utils.sheet_to_json(worksheet, {header:1});
+
+            // Ambil kolom pertama dan filter nama valid
+            const names = jsonData
+                .map(row => row[0])
+                .filter(name => typeof name === 'string' && name.trim() !== '');
+
+            // Format array string seperti contoh
+            const formatted = JSON.stringify(names);
+
+            output.textContent = formatted;
+        });
+    </script>
+</body>
+</html>
